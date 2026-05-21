@@ -138,27 +138,29 @@ class ChatRepository @Inject constructor(
     fun getTotalUnreadCount(userId: String, isAdmin: Boolean): Flow<Int> = callbackFlow {
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                // Lightweight operation — no decryption needed, just count
-                var count = 0
-                if (isAdmin) {
-                    snapshot.children.forEach { chatSnapshot ->
-                        val hasUnread = chatSnapshot.children.any { msgSnapshot ->
-                            val msg = msgSnapshot.getValue(Message::class.java)
-                            msg != null && msg.receiverId == userId && !msg.isRead && !msg.deletedByReceiver
+                // ANR Fix: Offload reflection and parsing to background thread
+                launch(Dispatchers.Default) {
+                    var count = 0
+                    if (isAdmin) {
+                        snapshot.children.forEach { chatSnapshot ->
+                            val hasUnread = chatSnapshot.children.any { msgSnapshot ->
+                                val msg = msgSnapshot.getValue(Message::class.java)
+                                msg != null && msg.receiverId == userId && !msg.isRead && !msg.deletedByReceiver
+                            }
+                            if (hasUnread) count++
                         }
-                        if (hasUnread) count++
-                    }
-                } else {
-                    snapshot.children.forEach { chatSnapshot ->
-                        chatSnapshot.children.forEach { msgSnapshot ->
-                            val msg = msgSnapshot.getValue(Message::class.java)
-                            if (msg != null && msg.receiverId == userId && !msg.isRead && !msg.deletedByReceiver) {
-                                count++
+                    } else {
+                        snapshot.children.forEach { chatSnapshot ->
+                            chatSnapshot.children.forEach { msgSnapshot ->
+                                val msg = msgSnapshot.getValue(Message::class.java)
+                                if (msg != null && msg.receiverId == userId && !msg.isRead && !msg.deletedByReceiver) {
+                                    count++
+                                }
                             }
                         }
                     }
+                    trySend(count)
                 }
-                trySend(count)
             }
             override fun onCancelled(error: DatabaseError) { close(error.toException()) }
         }
