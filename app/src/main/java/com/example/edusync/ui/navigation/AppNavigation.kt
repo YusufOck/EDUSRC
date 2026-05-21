@@ -1,6 +1,11 @@
 package com.example.edusync.ui.navigation
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.example.edusync.ui.theme.SurfaceLight
+import com.example.edusync.ui.theme.PrimaryBlue
+import com.example.edusync.ui.theme.TextLight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -215,7 +220,10 @@ fun AdminBottomBar(
     LaunchedEffect(Unit) { chatViewModel.initUser("admin") }
     val totalUnreadCount by chatViewModel.totalUnreadCount.collectAsStateWithLifecycle()
     
-    NavigationBar {
+    NavigationBar(
+        containerColor = SurfaceLight,
+        tonalElevation = 2.dp
+    ) {
         adminBottomNavItems.forEach { screen ->
             val isSelected = currentDestination?.hierarchy?.any { it.route == screen.route } == true
             NavigationBarItem(
@@ -223,7 +231,7 @@ fun AdminBottomBar(
                     BadgedBox(
                         badge = {
                             if (screen == Screen.AdminMessages && totalUnreadCount > 0) {
-                                Badge { Text(totalUnreadCount.toString()) }
+                                Badge(containerColor = PrimaryBlue) { Text(totalUnreadCount.toString()) }
                             }
                         }
                     ) {
@@ -232,6 +240,13 @@ fun AdminBottomBar(
                 },
                 label = { Text(screen.title) },
                 selected = isSelected,
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = PrimaryBlue,
+                    selectedTextColor = PrimaryBlue,
+                    unselectedIconColor = TextLight,
+                    unselectedTextColor = TextLight,
+                    indicatorColor = PrimaryBlue.copy(alpha = 0.08f)
+                ),
                 onClick = {
                     navController.navigate(screen.route) {
                         popUpTo(navController.graph.findStartDestination().id) {
@@ -255,7 +270,10 @@ fun TeacherBottomBar(
 ) {
     val totalUnreadCount by chatViewModel.totalUnreadCount.collectAsStateWithLifecycle()
     
-    NavigationBar {
+    NavigationBar(
+        containerColor = SurfaceLight,
+        tonalElevation = 2.dp
+    ) {
         teacherBottomNavItems.forEach { screen ->
             val route = if (screen is Screen.TeacherSchedule && loggedInTeacherId != null) {
                 screen.createRoute(loggedInTeacherId)
@@ -271,7 +289,7 @@ fun TeacherBottomBar(
                     BadgedBox(
                         badge = {
                             if (screen == Screen.TeacherMessages && totalUnreadCount > 0) {
-                                Badge { Text(totalUnreadCount.toString()) }
+                                Badge(containerColor = PrimaryBlue) { Text(totalUnreadCount.toString()) }
                             }
                         }
                     ) {
@@ -280,6 +298,13 @@ fun TeacherBottomBar(
                 },
                 label = { Text(screen.title) },
                 selected = isSelected,
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = PrimaryBlue,
+                    selectedTextColor = PrimaryBlue,
+                    unselectedIconColor = TextLight,
+                    unselectedTextColor = TextLight,
+                    indicatorColor = PrimaryBlue.copy(alpha = 0.08f)
+                ),
                 onClick = {
                     navController.navigate(route) {
                         popUpTo(navController.graph.findStartDestination().id) {

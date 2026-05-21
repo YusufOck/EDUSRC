@@ -267,7 +267,48 @@ class TeacherRepository @Inject constructor(
 
     suspend fun applyProposal(teacherId: Int) = withContext(Dispatchers.IO) {
         val snapshot = proposalsRef.child(teacherId.toString()).get().await()
+        
+        // 1. Sync to legacy availability table
         availabilityRef.child(teacherId.toString()).setValue(snapshot.value).await()
+        
+        // 2. Sync to Phase 2 schedule_entries table
+        val seSnapshot = scheduleEntriesRef.get().await()
+        val updates = mutableMapOf<String, Any?>()
+        
+        // Delete all old schedule entries for this teacher
+        seSnapshot.children.forEach { child ->
+            val entry = child.getValue(ScheduleEntry::class.java)
+            if (entry?.teacherId == teacherId) {
+                updates[child.key!!] = null
+            }
+        }
+        
+        // Insert new schedule entries from the approved proposal
+        snapshot.children.forEach { daySlotSnap ->
+            val avail = daySlotSnap.getValue(TeacherAvailability::class.java)
+            if (avail != null && avail.isBusy) {
+                // Generate a unique ID for the global schedule entry
+                val newId = "${avail.dayIndex}_${avail.slotIndex}_${avail.classroom}_${System.currentTimeMillis()}"
+                
+                // Keep the raw courseName as encryption is handled during reads/writes in specific layers
+                val newEntry = ScheduleEntry(
+                    id = newId,
+                    courseCode = avail.courseCode,
+                    courseName = avail.courseName, // Raw (already encrypted in proposal)
+                    teacherId = teacherId,
+                    classroomId = avail.classroom,
+                    day = avail.dayIndex,
+                    timeSlot = avail.slotIndex
+                )
+                updates[newId] = newEntry
+            }
+        }
+        
+        if (updates.isNotEmpty()) {
+            scheduleEntriesRef.updateChildren(updates).await()
+        }
+
+        // 3. Clear the proposal
         proposalsRef.child(teacherId.toString()).removeValue().await()
     }
 

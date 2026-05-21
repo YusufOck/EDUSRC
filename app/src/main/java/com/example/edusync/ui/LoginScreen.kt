@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -31,7 +32,6 @@ fun LoginScreen(
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-
     val loginState by viewModel.loginState.collectAsState()
     val isLoading = loginState is LoginResult.Loading
 
@@ -43,130 +43,107 @@ fun LoginScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(PrimaryBlue, DeepBlue)
-                )
-            )
-    ) {
+    // ── SPLIT EKRAN: Üst yarı renkli hero, alt yarı beyaz form ──
+    Column(modifier = Modifier.fillMaxSize()) {
+        // ── Üst yarı: Gradient hero ──
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(0.38f)
+                .background(Brush.verticalGradient(listOf(PrimaryBlue, DeepBlue))),
+            contentAlignment = Alignment.BottomStart
+        ) {
+            Column(modifier = Modifier.padding(start = 28.dp, bottom = 32.dp)) {
+                Icon(Icons.Default.School, null, tint = Color.White.copy(alpha = 0.3f), modifier = Modifier.size(48.dp))
+                Spacer(Modifier.height(12.dp))
+                Text("EduSync", fontSize = 32.sp, fontWeight = FontWeight.Black, color = Color.White)
+                Text("Akademik Yönetim Platformu", fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f))
+            }
+        }
+
+        // ── Alt yarı: Beyaz form, yukarı taşan köşe ──
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .fillMaxWidth()
+                .weight(0.62f)
+                .offset(y = (-20).dp)
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(SurfaceLight)
+                .padding(horizontal = 28.dp, vertical = 32.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.School,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(80.dp)
-            )
-            
-            Text(
-                text = "EduSync",
-                style = MaterialTheme.typography.displayMedium,
-                color = Color.White,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 2.sp
-            )
+            Text("Giriş Yap", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextDark)
+            Text("Devam etmek için bilgilerinizi girin", fontSize = 13.sp, color = TextLight)
 
-            Text(
-                text = "Akademik Portala Hoş Geldiniz",
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White.copy(alpha = 0.8f)
-            )
-            
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(Modifier.height(28.dp))
 
-            Card(
+            // Username — filled rounded box
+            OutlinedTextField(
+                value = username, onValueChange = { username = it },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    OutlinedTextField(
-                        value = username,
-                        onValueChange = { username = it },
-                        label = { Text("Kullanıcı Adı") },
-                        modifier = Modifier.fillMaxWidth(),
-                        leadingIcon = { Icon(Icons.Default.Person, null, tint = PrimaryBlue) },
-                        shape = RoundedCornerShape(12.dp),
-                        singleLine = true,
-                        enabled = !isLoading
-                    )
+                label = { Text("Kullanıcı Adı") },
+                leadingIcon = { Icon(Icons.Default.Person, null, tint = TextLight) },
+                singleLine = true, enabled = !isLoading,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = BackgroundLight, unfocusedContainerColor = BackgroundLight,
+                    focusedBorderColor = PrimaryBlue, unfocusedBorderColor = Color.Transparent,
+                    focusedTextColor = TextDark, unfocusedTextColor = TextDark,
+                    cursorColor = PrimaryBlue, focusedLabelColor = PrimaryBlue
+                )
+            )
 
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text("Şifre") },
-                        modifier = Modifier.fillMaxWidth(),
-                        leadingIcon = { Icon(Icons.Default.Lock, null, tint = PrimaryBlue) },
-                        trailingIcon = {
-                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                                Icon(
-                                    imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                                    contentDescription = null,
-                                    tint = Color.Gray
-                                )
-                            }
-                        },
-                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        shape = RoundedCornerShape(12.dp),
-                        singleLine = true,
-                        enabled = !isLoading
-                    )
+            Spacer(Modifier.height(14.dp))
 
-                    Button(
-                        onClick = { viewModel.login(username, password) },
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
-                        enabled = !isLoading
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
-                        } else {
-                            Text("GİRİŞ YAP", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        }
-                    }
+            // Password
+            OutlinedTextField(
+                value = password, onValueChange = { password = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Şifre") },
+                leadingIcon = { Icon(Icons.Default.Lock, null, tint = TextLight) },
+                trailingIcon = { IconButton(onClick = { passwordVisible = !passwordVisible }) { Icon(if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff, null, tint = TextLight) } },
+                singleLine = true, enabled = !isLoading,
+                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = BackgroundLight, unfocusedContainerColor = BackgroundLight,
+                    focusedBorderColor = PrimaryBlue, unfocusedBorderColor = Color.Transparent,
+                    focusedTextColor = TextDark, unfocusedTextColor = TextDark,
+                    cursorColor = PrimaryBlue, focusedLabelColor = PrimaryBlue
+                )
+            )
+
+            // Hata
+            if (loginState is LoginResult.Error) {
+                Spacer(Modifier.height(12.dp))
+                Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(ErrorRed.copy(alpha = 0.08f)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.ErrorOutline, null, tint = ErrorRed, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text((loginState as LoginResult.Error).message, color = ErrorRed, fontSize = 13.sp)
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(Modifier.height(28.dp))
 
-            TextButton(
-                onClick = onNavigateToActivation,
-                modifier = Modifier.fillMaxWidth(),
+            // Buton — tam genişlik
+            Button(
+                onClick = { viewModel.login(username, password) },
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue),
                 enabled = !isLoading
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Yeni hoca mısınız?", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
-                    Text("Kayıt Kodunla Hesabını Aktive Et", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                }
+                if (isLoading) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                else Text("Giriş Yap", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             }
 
-            if (loginState is LoginResult.Error) {
-                Surface(
-                    color = ErrorRed.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.padding(top = 16.dp)
-                ) {
-                    Text(
-                        text = (loginState as LoginResult.Error).message,
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
+            Spacer(Modifier.weight(1f))
+
+            // Altta aktivasyon
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                TextButton(onClick = onNavigateToActivation, enabled = !isLoading) {
+                    Text("Yeni hoca mısınız? ", color = TextLight, fontSize = 13.sp)
+                    Text("Hesabını Aktive Et", color = PrimaryBlue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
         }

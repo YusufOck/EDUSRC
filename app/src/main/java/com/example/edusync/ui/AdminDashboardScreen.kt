@@ -2,11 +2,12 @@ package com.example.edusync.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
@@ -17,6 +18,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -40,288 +43,151 @@ fun AdminDashboardScreen(
     val unassignedCourses by viewModel.unassignedCourses.collectAsState()
     val availableClassrooms by viewModel.availableClassrooms.collectAsState()
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("EduSync Yönetim", fontWeight = FontWeight.Bold) },
-                actions = {
-                    IconButton(onClick = onLogout) {
-                        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Çıkış Yap", tint = ErrorRed)
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .background(BackgroundLight),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Hoşgeldin Kartı
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = PrimaryBlue)
-                ) {
-                    Column(modifier = Modifier.padding(24.dp)) {
-                        Text("Hoşgeldiniz,", color = Color.White.copy(alpha = 0.8f), fontSize = 16.sp)
-                        Text("Sistem Yöneticisi", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text("Tüm akademik takvimi ve hoca planlamalarını buradan tek tıkla yönetebilirsiniz.", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
-                    }
-                }
-            }
-
-            // Hızlı Erişim Grid
-            item {
-                Text("Hızlı Erişim", fontWeight = FontWeight.Bold, color = PrimaryBlue, fontSize = 18.sp)
-            }
-
-            item {
-                // 2x2 Grid
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            QuickActionCard(
-                                title = "Excel Aktar",
-                                subtitle = "Toplu Veri Yükle",
-                                icon = Icons.Default.FileUpload,
-                                color = SuccessGreen,
-                                onClick = onNavigateToExcel
-                            )
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            QuickActionCard(
-                                title = "Kayıt Kodları",
-                                subtitle = "Hoca Yetkilendirme",
-                                icon = Icons.Default.VpnKey,
-                                color = WarningOrange,
-                                onClick = onNavigateToCodes
-                            )
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            QuickActionCard(
-                                title = "Sınıflar",
-                                subtitle = "Sınıf Yönetimi",
-                                icon = Icons.Default.MeetingRoom,
-                                color = SecondaryBlue,
-                                onClick = onNavigateToClassrooms
-                            )
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            QuickActionCard(
-                                title = "Atamalar",
-                                subtitle = "Ders Programı",
-                                icon = Icons.Default.Assignment,
-                                color = DeepBlue,
-                                onClick = onNavigateToAssignments
-                            )
-                        }
-                    }
-                }
-            }
-
-            // ========== Phase 2 Madde 6: Dashboard Özet Panelleri ==========
-
-            item {
-                Spacer(Modifier.height(8.dp))
-                Text("Durum Paneli", fontWeight = FontWeight.Bold, color = PrimaryBlue, fontSize = 18.sp)
-            }
-
-            // Panel 1: Atanmamış Hocalar
-            item {
-                DashboardSummaryPanel(
-                    title = "Atanmamış Hocalar",
-                    icon = Icons.Default.PersonOff,
-                    color = ErrorRed,
-                    count = unassignedTeachers.size,
-                    emptyMessage = "Tüm hocalar en az 1 derse atanmış ✓"
-                ) {
-                    unassignedTeachers.forEach { teacher ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                color = ErrorRed.copy(alpha = 0.1f),
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(Icons.Default.Person, null, tint = ErrorRed, modifier = Modifier.padding(6.dp))
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Text("${teacher.title} ${teacher.name} ${teacher.surname}", fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(teacher.department.ifEmpty { "Bölüm belirtilmemiş" }, fontSize = 11.sp, color = Color.Gray)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Panel 2: Atanmamış Dersler
-            item {
-                DashboardSummaryPanel(
-                    title = "Atanmamış Dersler",
-                    icon = Icons.Default.BookmarkRemove,
-                    color = WarningOrange,
-                    count = unassignedCourses.size,
-                    emptyMessage = "Tüm dersler programa konulmuş ✓"
-                ) {
-                    unassignedCourses.forEach { course ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                color = WarningOrange.copy(alpha = 0.1f),
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(Icons.Default.Book, null, tint = WarningOrange, modifier = Modifier.padding(6.dp))
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Text(course.code, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                Text(course.name, fontSize = 11.sp, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Panel 3: Müsait Sınıflar
-            item {
-                DashboardSummaryPanel(
-                    title = "Müsait Sınıflar",
-                    icon = Icons.Default.EventAvailable,
-                    color = SuccessGreen,
-                    count = availableClassrooms.size,
-                    emptyMessage = "Hiç sınıf kaydedilmemiş"
-                ) {
-                    availableClassrooms.forEach { (classroom, freeSlots) ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                color = SuccessGreen.copy(alpha = 0.1f),
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(Icons.Default.MeetingRoom, null, tint = SuccessGreen, modifier = Modifier.padding(6.dp))
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(classroom.roomCode, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                Text("${classroom.capacity} kişilik", fontSize = 11.sp, color = Color.Gray)
-                            }
-                            Surface(
-                                color = SuccessGreen.copy(alpha = 0.15f),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(
-                                    "$freeSlots boş slot",
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = SuccessGreen
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            item { Spacer(Modifier.height(16.dp)) }
-        }
-    }
-}
-
-@Composable
-fun DashboardSummaryPanel(
-    title: String,
-    icon: ImageVector,
-    color: Color,
-    count: Int,
-    emptyMessage: String,
-    content: @Composable () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(BackgroundLight),
+        contentPadding = PaddingValues(bottom = 100.dp)
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    color = color.copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Icon(icon, null, tint = color, modifier = Modifier.padding(10.dp))
-                }
-                Spacer(Modifier.width(12.dp))
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextDark, modifier = Modifier.weight(1f))
-                Surface(
-                    color = if (count > 0) color.copy(alpha = 0.15f) else SuccessGreen.copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(20.dp)
-                ) {
-                    Text(
-                        if (count > 0) "$count" else "✓",
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = if (count > 0) color else SuccessGreen
-                    )
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Divider(color = Color.LightGray.copy(alpha = 0.3f))
-            Spacer(Modifier.height(12.dp))
-
-            if (count == 0) {
-                Text(emptyMessage, color = SuccessGreen, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            } else {
-                content()
-            }
-        }
-    }
-}
-
-@Composable
-fun QuickActionCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    color: Color,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth().height(140.dp).clickable { onClick() },
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Surface(
-                color = color.copy(alpha = 0.15f),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.size(40.dp)
+        // ── ÜST: Gradient Hero kart ──
+        item {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(200.dp)
+                    .background(Brush.horizontalGradient(listOf(PrimaryBlue, Color(0xFF00897B))))
+                    .statusBarsPadding()
             ) {
-                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.padding(10.dp))
+                // Sol üst: kapat
+                IconButton(onClick = onLogout, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.ExitToApp, "Çıkış", tint = Color.White.copy(alpha = 0.7f))
+                }
+                // Sol alt: selamlama
+                Column(modifier = Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = 20.dp)) {
+                    Text("Hoşgeldiniz!", fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f))
+                    Text("Yönetim Paneli", fontSize = 28.sp, fontWeight = FontWeight.Black, color = Color.White)
+                }
+                // Sağ alt: 3 istatistik yatay
+                Row(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    MiniStat(unassignedTeachers.size, "Hoca")
+                    MiniStat(unassignedCourses.size, "Ders")
+                    MiniStat(availableClassrooms.size, "Sınıf")
+                }
             }
-            Column {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextDark)
-                Text(subtitle, fontSize = 11.sp, color = Color.Gray)
+        }
+
+        // ── YATAY KARTLAR: Her biri farklı renk, büyük ikonlu ──
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                ActionCard("Excel\nAktar", Icons.Default.FileUpload, Color(0xFF2E7D32), onNavigateToExcel)
+                ActionCard("Kayıt\nKodları", Icons.Default.VpnKey, Color(0xFF6A1B9A), onNavigateToCodes)
+                ActionCard("Sınıf\nYönetimi", Icons.Default.MeetingRoom, Color(0xFF00838F), onNavigateToClassrooms)
+                ActionCard("Ders\nAtamaları", Icons.Default.Assignment, Color(0xFFE65100), onNavigateToAssignments)
+            }
+        }
+
+        // ── ATANMAMIŞ HOCALAR — ince yatay şerit ──
+        item {
+            Spacer(Modifier.height(4.dp))
+            SectionHeader("Atanmamış Hocalar", unassignedTeachers.size)
+        }
+        if (unassignedTeachers.isEmpty()) {
+            item { EmptyHint("Tüm hocalar atanmış ✓", SuccessGreen) }
+        } else {
+            items(unassignedTeachers) { teacher ->
+                CompactRow(
+                    title = "${teacher.title} ${teacher.name} ${teacher.surname}",
+                    subtitle = teacher.department.ifEmpty { "Bölüm yok" },
+                    color = AccentCoral
+                )
+            }
+        }
+
+        // ── ATANMAMIŞ DERSLER ──
+        item { Spacer(Modifier.height(12.dp)); SectionHeader("Atanmamış Dersler", unassignedCourses.size) }
+        if (unassignedCourses.isEmpty()) {
+            item { EmptyHint("Tüm dersler atanmış ✓", SuccessGreen) }
+        } else {
+            items(unassignedCourses) { course ->
+                CompactRow(title = course.code, subtitle = course.name, color = WarningOrange)
+            }
+        }
+
+        // ── MÜSAİT SINIFLAR ──
+        item { Spacer(Modifier.height(12.dp)); SectionHeader("Müsait Sınıflar", availableClassrooms.size) }
+        if (availableClassrooms.isEmpty()) {
+            item { EmptyHint("Henüz sınıf yok", TextLight) }
+        } else {
+            items(availableClassrooms) { (classroom, freeSlots) ->
+                CompactRow(
+                    title = classroom.roomCode,
+                    subtitle = "${classroom.capacity} kişilik · $freeSlots boş slot",
+                    color = AccentMint
+                )
             }
         }
     }
+}
+
+// ── Hero üzerindeki mini stat ──
+@Composable
+private fun MiniStat(count: Int, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(count.toString(), fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color.White)
+        Text(label, fontSize = 10.sp, color = Color.White.copy(alpha = 0.7f))
+    }
+}
+
+// ── Yatay scrolldaki aksiyon kartı — DİKEY büyük kart ──
+@Composable
+fun ActionCard(label: String, icon: ImageVector, color: Color, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .width(110.dp).height(120.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(color)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Icon(icon, null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(28.dp))
+        Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp)
+    }
+}
+
+// ── Kompakt liste satırı ——
+@Composable
+fun CompactRow(title: String, subtitle: String, color: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 3.dp)
+            .clip(RoundedCornerShape(12.dp)).background(SurfaceLight).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(modifier = Modifier.size(4.dp).height(36.dp).clip(RoundedCornerShape(2.dp)).background(color))
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = TextDark, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, fontSize = 12.sp, color = TextLight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+// ── Section header ──
+@Composable
+fun SectionHeader(title: String, count: Int) {
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextDark, modifier = Modifier.weight(1f))
+        if (count > 0) {
+            Text("$count", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrimaryBlue,
+                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(LightBlue).padding(horizontal = 8.dp, vertical = 2.dp))
+        }
+    }
+}
+
+@Composable
+fun EmptyHint(text: String, color: Color) {
+    Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
 }

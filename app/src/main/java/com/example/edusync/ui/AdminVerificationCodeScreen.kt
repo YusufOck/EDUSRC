@@ -5,17 +5,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.VpnKey
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -34,129 +33,66 @@ fun AdminVerificationCodeScreen(
     val codes by viewModel.verificationCodes.collectAsState()
     val teachers by viewModel.teachers.collectAsState()
     val clipboardManager = LocalClipboardManager.current
-    
     var showAddDialog by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = BackgroundLight,
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Hoca Kayıt Kodları", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", tint = PrimaryBlue)
-                    }
-                }
-            )
+            TopAppBar(title = { Text("Kayıt Kodları", fontWeight = FontWeight.Bold, color = TextDark) },
+                navigationIcon = { IconButton(onClick = onNavigateBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", tint = TextDark) } },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceLight))
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { showAddDialog = true },
-                containerColor = PrimaryBlue,
-                contentColor = Color.White,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Icon(Icons.Default.Add, null)
-                Spacer(Modifier.width(8.dp))
-                Text("YENİ KOD ÜRET")
+            ExtendedFloatingActionButton(onClick = { showAddDialog = true }, shape = RoundedCornerShape(14.dp), containerColor = PrimaryBlue, contentColor = Color.White) {
+                Icon(Icons.Default.Add, null); Spacer(Modifier.width(8.dp)); Text("Yeni Kod")
             }
         }
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize().background(BackgroundLight)) {
-            
-            if (codes.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Henüz kod oluşturulmamış.", color = Color.Gray)
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(codes) { code ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            elevation = CardDefaults.cardElevation(2.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(20.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Surface(
-                                    color = if (code.isUsed) Color.LightGray.copy(alpha = 0.2f) else PrimaryBlue.copy(alpha = 0.1f),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Default.VpnKey, 
-                                        null, 
-                                        tint = if (code.isUsed) Color.Gray else PrimaryBlue,
-                                        modifier = Modifier.padding(12.dp)
-                                    )
-                                }
-                                
-                                Spacer(modifier = Modifier.width(16.dp))
-                                
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = code.createdBy, // Buraya ViewModel'de hoca ismini koymuştuk
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
-                                        color = if (code.isUsed) Color.Gray else TextDark
-                                    )
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(text = "KOD: ", fontSize = 12.sp, color = Color.Gray)
-                                        Text(text = code.code, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = PrimaryBlue, letterSpacing = 1.sp)
-                                    }
-                                }
-
-                                if (!code.isUsed) {
-                                    IconButton(onClick = { 
-                                        clipboardManager.setText(AnnotatedString(code.code))
-                                    }) {
-                                        Icon(Icons.Default.ContentCopy, "Kopyala", tint = Color.Gray)
-                                    }
-                                } else {
-                                    Text("KULLANILDI", fontSize = 10.sp, fontWeight = FontWeight.Black, color = ErrorRed)
-                                }
+        if (codes.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { Text("Henüz kod oluşturulmamış.", color = TextLight) }
+        } else {
+            LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(codes) { code ->
+                    Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(SurfaceLight).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        // Sol: harf/ikon
+                        Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(if (code.isUsed) CardBorder else LightBlue), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.VpnKey, null, tint = if (code.isUsed) TextLight else PrimaryBlue, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(code.createdBy, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = if (code.isUsed) TextLight else TextDark)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(code.code, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = if (code.isUsed) TextLight else PrimaryBlue, letterSpacing = 2.sp)
                             }
+                        }
+                        if (!code.isUsed) {
+                            IconButton(onClick = { clipboardManager.setText(AnnotatedString(code.code)) }) { Icon(Icons.Default.ContentCopy, "Kopyala", tint = TextLight) }
+                        } else {
+                            Text("Kullanıldı", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ErrorRed,
+                                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(ErrorRed.copy(alpha = 0.08f)).padding(horizontal = 8.dp, vertical = 4.dp))
                         }
                     }
                 }
             }
         }
-
-        // Hoca Seçme Diyaloğu
         if (showAddDialog) {
             AlertDialog(
-                onDismissRequest = { showAddDialog = false },
-                title = { Text("Hoca Seçin") },
+                onDismissRequest = { showAddDialog = false }, containerColor = SurfaceLight, shape = RoundedCornerShape(16.dp),
+                title = { Text("Hoca Seçin", fontWeight = FontWeight.Bold, color = TextDark) },
                 text = {
-                    LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
+                    LazyColumn(modifier = Modifier.heightIn(max = 400.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(teachers) { teacher ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { 
-                                        viewModel.generateCodeForTeacher(teacher.id)
-                                        showAddDialog = false
-                                    }
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Default.Person, null, tint = PrimaryBlue, modifier = Modifier.size(20.dp))
+                            Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(BackgroundLight).clickable { viewModel.generateCodeForTeacher(teacher.id); showAddDialog = false }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier.size(32.dp).clip(CircleShape).background(PrimaryBlue.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
+                                    Text("${teacher.name.firstOrNull() ?: ""}", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = PrimaryBlue)
+                                }
                                 Spacer(Modifier.width(12.dp))
-                                Text("${teacher.title} ${teacher.name} ${teacher.surname}")
+                                Text("${teacher.title} ${teacher.name} ${teacher.surname}", color = TextDark)
                             }
-                            HorizontalDivider(color = Color.LightGray.copy(alpha = 0.3f))
                         }
                     }
                 },
-                confirmButton = {
-                    TextButton(onClick = { showAddDialog = false }) { Text("İPTAL") }
-                }
+                confirmButton = { TextButton(onClick = { showAddDialog = false }) { Text("İptal", color = TextLight) } }
             )
         }
     }

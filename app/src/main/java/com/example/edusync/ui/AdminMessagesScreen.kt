@@ -8,13 +8,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,197 +34,130 @@ fun AdminMessagesScreen(
     val messageableTeachers by viewModel.messageableTeachers.collectAsState()
     var showNewChatDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        viewModel.initUser("admin")
-    }
+    LaunchedEffect(Unit) { viewModel.initUser("admin") }
 
     Scaffold(
+        containerColor = BackgroundLight,
         topBar = {
             TopAppBar(
-                title = { Text("Mesaj Kutusu", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = PrimaryBlue
-                )
+                title = { Text("Mesajlar", fontWeight = FontWeight.Bold, color = TextDark) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceLight)
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showNewChatDialog = true },
-                containerColor = PrimaryBlue,
-                contentColor = Color.White,
-                shape = CircleShape
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Yeni Sohbet")
+            FloatingActionButton(onClick = { showNewChatDialog = true }, shape = RoundedCornerShape(14.dp), containerColor = PrimaryBlue, contentColor = Color.White) {
+                Icon(Icons.Default.Add, "Yeni Sohbet")
             }
         }
     ) { padding ->
         if (chatSummaries.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize().padding(padding).background(BackgroundLight), contentAlignment = Alignment.Center) {
-                Text("Henüz mesaj yok.", color = Color.Gray)
+            Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.Forum, null, modifier = Modifier.size(48.dp), tint = TextLight)
+                    Spacer(Modifier.height(12.dp))
+                    Text("Henüz mesaj yok.", color = TextLight)
+                }
             }
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize().padding(padding).background(BackgroundLight)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 items(chatSummaries) { summary ->
-                    ChatSummaryItem(
-                        summary = summary,
-                        onClick = { onChatClick(summary.otherUserId) },
-                        onDelete = { viewModel.deleteChat(summary.otherUserId) }
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp, color = Color.LightGray.copy(alpha = 0.3f))
+                    ChatSummaryItem(summary, onClick = { onChatClick(summary.otherUserId) }, onDelete = { viewModel.deleteChat(summary.otherUserId) })
                 }
             }
         }
 
         if (showNewChatDialog) {
-            NewChatDialog(
-                teachers = messageableTeachers,
-                onDismiss = { showNewChatDialog = false },
-                onTeacherSelected = { username ->
-                    showNewChatDialog = false
-                    onChatClick(username)
-                }
-            )
+            NewChatDialog(messageableTeachers, onDismiss = { showNewChatDialog = false }, onTeacherSelected = { username -> showNewChatDialog = false; onChatClick(username) })
         }
     }
 }
 
 @Composable
-fun ChatSummaryItem(
-    summary: ChatSummary,
-    onClick: () -> Unit,
-    onDelete: () -> Unit
-) {
+fun ChatSummaryItem(summary: ChatSummary, onClick: () -> Unit, onDelete: () -> Unit) {
     val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
-    
+    val hasUnread = summary.unreadCount > 0
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White)
+            .clip(RoundedCornerShape(12.dp))
+            .background(SurfaceLight)
             .clickable(onClick = onClick)
-            .padding(16.dp),
+            .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Surface(
-            modifier = Modifier.size(54.dp),
-            shape = CircleShape,
-            color = LightBlue
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.Person, null, modifier = Modifier.size(30.dp), tint = PrimaryBlue)
-            }
+        // Sol kenarda renkli çizgi — unread için
+        if (hasUnread) {
+            Box(modifier = Modifier.width(3.dp).height(44.dp).clip(RoundedCornerShape(2.dp)).background(PrimaryBlue))
+            Spacer(Modifier.width(12.dp))
         }
-        
-        Spacer(modifier = Modifier.width(16.dp))
-        
+
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = summary.otherUserName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = timeFormat.format(Date(summary.lastMessageTimestamp)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextLight
-                )
+                Text(summary.otherUserName, fontWeight = if (hasUnread) FontWeight.Bold else FontWeight.SemiBold, fontSize = 15.sp, color = TextDark, modifier = Modifier.weight(1f))
+                Text(timeFormat.format(Date(summary.lastMessageTimestamp)), fontSize = 11.sp, color = TextLight)
             }
-            
+            Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = summary.lastMessage,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    color = if (summary.unreadCount > 0) TextDark else TextLight,
-                    fontWeight = if (summary.unreadCount > 0) FontWeight.Bold else FontWeight.Normal,
-                    modifier = Modifier.weight(1f)
-                )
-                if (summary.unreadCount > 0) {
-                    Box(
-                        modifier = Modifier
-                            .padding(start = 8.dp)
-                            .size(22.dp)
-                            .background(PrimaryBlue, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = summary.unreadCount.toString(),
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                Text(summary.lastMessage, fontSize = 13.sp, maxLines = 1, color = TextLight, modifier = Modifier.weight(1f))
+                if (hasUnread) {
+                    Box(modifier = Modifier.padding(start = 8.dp).size(20.dp).clip(CircleShape).background(PrimaryBlue), contentAlignment = Alignment.Center) {
+                        Text(summary.unreadCount.toString(), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, null, tint = Color.LightGray.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
-                }
             }
+        }
+
+        Spacer(Modifier.width(8.dp))
+
+        // Sağda avatar
+        Box(
+            modifier = Modifier.size(40.dp).clip(CircleShape).background(PrimaryBlue.copy(alpha = 0.08f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(summary.otherUserName.firstOrNull()?.uppercase() ?: "?", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = PrimaryBlue)
+        }
+
+        IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
+            Icon(Icons.Default.Delete, null, tint = TextLight.copy(alpha = 0.4f), modifier = Modifier.size(16.dp))
         }
     }
 }
 
 @Composable
-fun NewChatDialog(
-    teachers: List<Triple<Int, String, String?>>,
-    onDismiss: () -> Unit,
-    onTeacherSelected: (String) -> Unit
-) {
+fun NewChatDialog(teachers: List<Triple<Int, String, String?>>, onDismiss: () -> Unit, onTeacherSelected: (String) -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
-        containerColor = Color.White,
-        title = { Text("Mesaj Gönderilecek Hoca", color = PrimaryBlue, fontWeight = FontWeight.Bold) },
+        containerColor = SurfaceLight, shape = RoundedCornerShape(16.dp),
+        title = { Text("Mesaj Gönder", fontWeight = FontWeight.Bold, color = TextDark) },
         text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
+            LazyColumn(modifier = Modifier.heightIn(max = 400.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 items(teachers) { (_, fullName, username) ->
                     val isActivated = username != null
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp)
-                            .then(if (isActivated) Modifier.clickable { onTeacherSelected(username!!) } else Modifier),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (isActivated) BackgroundLight else Color.LightGray.copy(alpha = 0.2f)
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                            .background(if (isActivated) BackgroundLight else Color.Transparent)
+                            .then(if (isActivated) Modifier.clickable { onTeacherSelected(username!!) } else Modifier)
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Default.Person, 
-                                contentDescription = null, 
-                                tint = if (isActivated) PrimaryBlue else Color.Gray, 
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = fullName, 
-                                    fontWeight = FontWeight.Medium, 
-                                    color = if (isActivated) TextDark else Color.Gray
-                                )
-                                if (!isActivated) {
-                                    Text(
-                                        text = "Aktivasyon Bekliyor", 
-                                        color = ErrorRed, 
-                                        fontSize = 11.sp, 
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
+                        Box(modifier = Modifier.size(32.dp).clip(CircleShape).background(if (isActivated) PrimaryBlue.copy(alpha = 0.08f) else TextLight.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
+                            Text(fullName.firstOrNull()?.uppercase() ?: "?", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (isActivated) PrimaryBlue else TextLight)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(fullName, fontWeight = FontWeight.Medium, color = if (isActivated) TextDark else TextLight)
+                            if (!isActivated) Text("Aktivasyon Bekliyor", color = WarningOrange, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
         },
         confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("İPTAL", color = Color.Gray) }
-        }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("İptal", color = TextLight) } }
     )
 }
