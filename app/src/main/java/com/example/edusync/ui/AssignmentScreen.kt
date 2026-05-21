@@ -110,18 +110,24 @@ fun AssignmentWizard(teachers: List<Teacher>, courses: List<Course>, classrooms:
     var selectedTimeSlot by remember { mutableIntStateOf(0) }
 
     val uniqueCourses = remember(courses) { courses.distinctBy { it.code } }
-    val filteredTeachers by remember {
-        derivedStateOf {
-            val sc = selectedCourse ?: return@derivedStateOf emptyList<Teacher>()
-            val teacherIds = courses.filter { it.code == sc.code }.mapNotNull { it.teacherId }
-            teachers.filter { it.id in teacherIds }
-        }
+
+    // Properly recompute when courses, teachers, OR selectedCourse changes
+    val filteredTeachers = remember(courses, teachers, selectedCourse) {
+        val sc = selectedCourse ?: return@remember emptyList<Teacher>()
+        val teacherIds = courses.filter { it.code == sc.code }.mapNotNull { it.teacherId }.distinct()
+        teachers.filter { it.id in teacherIds }
     }
-    LaunchedEffect(selectedCourse) {
-        if (selectedCourse == null) { selectedTeacher = null } else {
-            val teacherIds = courses.filter { it.code == selectedCourse?.code }.mapNotNull { it.teacherId }
-            val matching = teachers.filter { it.id in teacherIds }
-            selectedTeacher = when { matching.size == 1 -> matching.first(); selectedTeacher != null && selectedTeacher!!.id in teacherIds -> selectedTeacher; else -> null }
+
+    // Auto-select when only 1 teacher, reset when course changes
+    LaunchedEffect(selectedCourse, filteredTeachers) {
+        if (selectedCourse == null) {
+            selectedTeacher = null
+        } else {
+            selectedTeacher = when {
+                filteredTeachers.size == 1 -> filteredTeachers.first()
+                selectedTeacher != null && filteredTeachers.any { it.id == selectedTeacher!!.id } -> selectedTeacher
+                else -> null
+            }
         }
     }
 

@@ -384,7 +384,8 @@ class TeacherRepository @Inject constructor(
     suspend fun insertCourse(course: Course) = withContext(Dispatchers.IO) {
         val encryptedName = withContext(Dispatchers.Default) { SecurityUtils.encrypt(course.name) }
         val encryptedCourse = course.copy(name = encryptedName)
-        coursesRef.child(course.code).setValue(encryptedCourse).await()
+        val key = if (course.teacherId != null) "${course.code}_${course.teacherId}" else course.code
+        coursesRef.child(key).setValue(encryptedCourse).await()
     }
 
     suspend fun insertCoursesBatch(courses: List<Course>) = withContext(Dispatchers.IO) {
