@@ -1,5 +1,6 @@
 package com.example.edusync.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -20,6 +23,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.edusync.R
 import com.example.edusync.data.UserRole
 import com.example.edusync.ui.theme.*
 
@@ -44,23 +48,38 @@ fun LoginScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // ── Top: Gradient hero ──
+        // ── Top: Logo as full background ──
         Box(
-            modifier = Modifier.fillMaxWidth().weight(0.38f)
-                .background(Brush.verticalGradient(listOf(PrimaryBlue, DeepBlue))),
-            contentAlignment = Alignment.BottomStart
+            modifier = Modifier.fillMaxWidth().weight(0.40f),
+            contentAlignment = Alignment.Center
         ) {
-            Column(modifier = Modifier.padding(start = 28.dp, bottom = 32.dp)) {
-                Icon(Icons.Default.School, null, tint = Color.White.copy(alpha = 0.3f), modifier = Modifier.size(48.dp))
-                Spacer(Modifier.height(12.dp))
+            // Logo fills the entire top area
+            Image(
+                painter = painterResource(id = R.drawable.edusync_logo),
+                contentDescription = "EduSync Logo",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+
+            // Semi-transparent overlay for text readability
+            Box(
+                modifier = Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.25f))
+            )
+
+            // Text overlay
+            Column(
+                modifier = Modifier.align(Alignment.BottomStart)
+                    .padding(start = 28.dp, bottom = 32.dp)
+            ) {
                 Text("EduSync", fontSize = 32.sp, fontWeight = FontWeight.Black, color = Color.White)
-                Text("Academic Management Platform", fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f))
+                Text("Academic Management Platform", fontSize = 14.sp, color = Color.White.copy(alpha = 0.85f))
             }
         }
 
         // ── Bottom: White form ──
         Column(
-            modifier = Modifier.fillMaxWidth().weight(0.62f).offset(y = (-20).dp)
+            modifier = Modifier.fillMaxWidth().weight(0.60f).offset(y = (-20).dp)
                 .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .background(SurfaceLight).padding(horizontal = 28.dp, vertical = 32.dp)
         ) {
