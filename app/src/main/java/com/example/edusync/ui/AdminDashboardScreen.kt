@@ -47,92 +47,73 @@ fun AdminDashboardScreen(
         modifier = Modifier.fillMaxSize().background(BackgroundLight),
         contentPadding = PaddingValues(bottom = 100.dp)
     ) {
-        // ── ÜST: Gradient Hero kart ──
+        // ── Hero Banner ──
         item {
             Box(
                 modifier = Modifier.fillMaxWidth().height(200.dp)
                     .background(Brush.horizontalGradient(listOf(PrimaryBlue, Color(0xFF00897B))))
                     .statusBarsPadding()
             ) {
-                // Sol üst: kapat
                 IconButton(onClick = onLogout, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.ExitToApp, "Çıkış", tint = Color.White.copy(alpha = 0.7f))
+                    Icon(Icons.AutoMirrored.Filled.ExitToApp, "Logout", tint = Color.White.copy(alpha = 0.7f))
                 }
-                // Sol alt: selamlama
                 Column(modifier = Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = 20.dp)) {
-                    Text("Hoşgeldiniz!", fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f))
-                    Text("Yönetim Paneli", fontSize = 28.sp, fontWeight = FontWeight.Black, color = Color.White)
+                    Text("Welcome!", fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f))
+                    Text("Admin Panel", fontSize = 28.sp, fontWeight = FontWeight.Black, color = Color.White)
                 }
-                // Sağ alt: 3 istatistik yatay
-                Row(
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    MiniStat(unassignedTeachers.size, "Hoca")
-                    MiniStat(unassignedCourses.size, "Ders")
-                    MiniStat(availableClassrooms.size, "Sınıf")
+                Row(modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    MiniStat(unassignedTeachers.size, "Lecturers")
+                    MiniStat(unassignedCourses.size, "Courses")
+                    MiniStat(availableClassrooms.size, "Rooms")
                 }
             }
         }
 
-        // ── YATAY KARTLAR: Her biri farklı renk, büyük ikonlu ──
+        // ── Action Cards ──
         item {
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                ActionCard("Excel\nAktar", Icons.Default.FileUpload, Color(0xFF2E7D32), onNavigateToExcel)
-                ActionCard("Kayıt\nKodları", Icons.Default.VpnKey, Color(0xFF6A1B9A), onNavigateToCodes)
-                ActionCard("Sınıf\nYönetimi", Icons.Default.MeetingRoom, Color(0xFF00838F), onNavigateToClassrooms)
-                ActionCard("Ders\nAtamaları", Icons.Default.Assignment, Color(0xFFE65100), onNavigateToAssignments)
+                ActionCard("Import\nExcel", Icons.Default.FileUpload, Color(0xFF2E7D32), onNavigateToExcel)
+                ActionCard("Access\nCodes", Icons.Default.VpnKey, Color(0xFF6A1B9A), onNavigateToCodes)
+                ActionCard("Manage\nRooms", Icons.Default.MeetingRoom, Color(0xFF00838F), onNavigateToClassrooms)
+                ActionCard("Course\nAssign", Icons.Default.Assignment, Color(0xFFE65100), onNavigateToAssignments)
             }
         }
 
-        // ── ATANMAMIŞ HOCALAR — ince yatay şerit ──
-        item {
-            Spacer(Modifier.height(4.dp))
-            SectionHeader("Atanmamış Hocalar", unassignedTeachers.size)
-        }
+        // ── Unassigned Lecturers ──
+        item { Spacer(Modifier.height(4.dp)); SectionHeader("Unassigned Lecturers", unassignedTeachers.size) }
         if (unassignedTeachers.isEmpty()) {
-            item { EmptyHint("Tüm hocalar atanmış ✓", SuccessGreen) }
+            item { EmptyHint("All lecturers assigned ✓", SuccessGreen) }
         } else {
             items(unassignedTeachers) { teacher ->
-                CompactRow(
-                    title = "${teacher.title} ${teacher.name} ${teacher.surname}",
-                    subtitle = teacher.department.ifEmpty { "Bölüm yok" },
-                    color = AccentCoral
-                )
+                CompactRow(title = "${teacher.title} ${teacher.name} ${teacher.surname}", subtitle = teacher.department.ifEmpty { "No department" }, color = AccentCoral)
             }
         }
 
-        // ── ATANMAMIŞ DERSLER ──
-        item { Spacer(Modifier.height(12.dp)); SectionHeader("Atanmamış Dersler", unassignedCourses.size) }
+        // ── Unassigned Courses ──
+        item { Spacer(Modifier.height(12.dp)); SectionHeader("Unassigned Courses", unassignedCourses.size) }
         if (unassignedCourses.isEmpty()) {
-            item { EmptyHint("Tüm dersler atanmış ✓", SuccessGreen) }
+            item { EmptyHint("All courses assigned ✓", SuccessGreen) }
         } else {
             items(unassignedCourses) { course ->
                 CompactRow(title = course.code, subtitle = course.name, color = WarningOrange)
             }
         }
 
-        // ── MÜSAİT SINIFLAR ──
-        item { Spacer(Modifier.height(12.dp)); SectionHeader("Müsait Sınıflar", availableClassrooms.size) }
+        // ── Available Classrooms ──
+        item { Spacer(Modifier.height(12.dp)); SectionHeader("Available Classrooms", availableClassrooms.size) }
         if (availableClassrooms.isEmpty()) {
-            item { EmptyHint("Henüz sınıf yok", TextLight) }
+            item { EmptyHint("No classrooms yet", TextLight) }
         } else {
             items(availableClassrooms) { (classroom, freeSlots) ->
-                CompactRow(
-                    title = classroom.roomCode,
-                    subtitle = "${classroom.capacity} kişilik · $freeSlots boş slot",
-                    color = AccentMint
-                )
+                CompactRow(title = classroom.roomCode, subtitle = "${classroom.capacity} seats · $freeSlots free slots", color = AccentMint)
             }
         }
     }
 }
 
-// ── Hero üzerindeki mini stat ──
 @Composable
 private fun MiniStat(count: Int, label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -141,16 +122,10 @@ private fun MiniStat(count: Int, label: String) {
     }
 }
 
-// ── Yatay scrolldaki aksiyon kartı — DİKEY büyük kart ──
 @Composable
 fun ActionCard(label: String, icon: ImageVector, color: Color, onClick: () -> Unit) {
     Column(
-        modifier = Modifier
-            .width(110.dp).height(120.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(color)
-            .clickable(onClick = onClick)
-            .padding(16.dp),
+        modifier = Modifier.width(110.dp).height(120.dp).clip(RoundedCornerShape(18.dp)).background(color).clickable(onClick = onClick).padding(16.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Icon(icon, null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(28.dp))
@@ -158,12 +133,10 @@ fun ActionCard(label: String, icon: ImageVector, color: Color, onClick: () -> Un
     }
 }
 
-// ── Kompakt liste satırı ——
 @Composable
 fun CompactRow(title: String, subtitle: String, color: Color) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 3.dp)
-            .clip(RoundedCornerShape(12.dp)).background(SurfaceLight).padding(12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(SurfaceLight).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(modifier = Modifier.size(4.dp).height(36.dp).clip(RoundedCornerShape(2.dp)).background(color))
@@ -175,14 +148,12 @@ fun CompactRow(title: String, subtitle: String, color: Color) {
     }
 }
 
-// ── Section header ──
 @Composable
 fun SectionHeader(title: String, count: Int) {
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextDark, modifier = Modifier.weight(1f))
         if (count > 0) {
-            Text("$count", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrimaryBlue,
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(LightBlue).padding(horizontal = 8.dp, vertical = 2.dp))
+            Text("$count", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = PrimaryBlue, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(LightBlue).padding(horizontal = 8.dp, vertical = 2.dp))
         }
     }
 }

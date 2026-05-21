@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -32,24 +33,36 @@ fun TeacherMessagesScreen(
 
     Scaffold(
         containerColor = BackgroundLight,
-        topBar = { TopAppBar(title = { Text("Mesajlar", fontWeight = FontWeight.Bold, color = TextDark) }, colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceLight)) }
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text("Mesajlar", fontWeight = FontWeight.Bold, color = TextDark)
+                        if (chatSummaries.isNotEmpty()) Text("${chatSummaries.size} sohbet", fontSize = 11.sp, color = TextLight)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceLight)
+            )
+        }
     ) { padding ->
         if (chatSummaries.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.Forum, null, modifier = Modifier.size(48.dp), tint = TextLight)
-                    Spacer(Modifier.height(12.dp))
-                    Text("Henüz mesaj yok.", color = TextLight)
+                    Box(modifier = Modifier.size(72.dp).clip(CircleShape).background(LightBlue), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Forum, null, modifier = Modifier.size(32.dp), tint = PrimaryBlue)
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Text("Henüz mesaj yok", fontWeight = FontWeight.SemiBold, color = TextDark)
                     Spacer(Modifier.height(20.dp))
-                    Button(onClick = { onChatClick("admin") }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)) {
+                    Button(onClick = { onChatClick("admin") }, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)) {
                         Text("Admin'e Mesaj Gönder", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(modifier = Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(vertical = 8.dp)) {
                 items(chatSummaries) { summary ->
-                    ChatSummaryItem(summary, onClick = { onChatClick(summary.otherUserId) }, onDelete = { viewModel.deleteChat(summary.otherUserId) })
+                    BigChatRow(summary, onClick = { onChatClick(summary.otherUserId) }, onDelete = { viewModel.deleteChat(summary.otherUserId) })
                 }
             }
         }
