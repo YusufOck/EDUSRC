@@ -49,7 +49,7 @@ class LoginViewModel @Inject constructor(
 
     fun login(username: String, password: String) {
         if (username.isBlank() || password.isBlank()) {
-            _loginState.value = LoginResult.Error("Lütfen tüm alanları doldurun")
+            _loginState.value = LoginResult.Error("Please fill in all fields")
             return
         }
 
@@ -64,14 +64,14 @@ class LoginViewModel @Inject constructor(
                     if (user != null && user.password == hashedInputPassword) {
                         LoginResult.Success(user)
                     } else {
-                        LoginResult.Error("Hatalı kullanıcı adı veya şifre")
+                        LoginResult.Error("Invalid username or password")
                     }
                 }
                 _loginState.value = result
             } catch (e: Exception) {
                 // PDF Rule 8: Always re-throw CancellationException
                 if (e is CancellationException) throw e
-                _loginState.value = LoginResult.Error("Sistem Meşgul veya Bağlantı Yok")
+                _loginState.value = LoginResult.Error("System busy or no connection")
                 Log.e("LoginViewModel", "Login Error: ${e.localizedMessage}")
             }
         }

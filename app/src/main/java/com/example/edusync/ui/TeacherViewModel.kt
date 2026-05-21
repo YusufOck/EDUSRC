@@ -159,7 +159,7 @@ class TeacherViewModel @Inject constructor(
                 _isAdminEditing.value = true
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                _conflictError.value = "Düzenleme başlatılamadı: ${e.localizedMessage}"
+                _conflictError.value = "Failed to start editing: ${e.localizedMessage}"
             }
         }
     }

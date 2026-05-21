@@ -13,6 +13,19 @@ object SecurityUtils {
     private val keySpec = SecretKeySpec(AES_KEY.toByteArray(Charsets.UTF_8), "AES")
     private val ivSpec = IvParameterSpec(IV.toByteArray(Charsets.UTF_8))
 
+    // ThreadLocal Cipher instances — Cipher is NOT thread-safe, creating a new one each call is expensive
+    private val encryptCipher = ThreadLocal.withInitial {
+        Cipher.getInstance("AES/CBC/PKCS5Padding").also {
+            it.init(Cipher.ENCRYPT_MODE, keySpec, ivSpec)
+        }
+    }
+
+    private val decryptCipher = ThreadLocal.withInitial {
+        Cipher.getInstance("AES/CBC/PKCS5Padding").also {
+            it.init(Cipher.DECRYPT_MODE, keySpec, ivSpec)
+        }
+    }
+
     fun hashPassword(password: String): String {
         return try {
             val bytes = password.toByteArray(Charsets.UTF_8)
@@ -27,7 +40,8 @@ object SecurityUtils {
     fun encrypt(text: String?): String {
         if (text.isNullOrEmpty()) return ""
         return try {
-            val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+            val cipher = encryptCipher.get()!!
+            // Re-init because CBC mode changes internal state after each doFinal
             cipher.init(Cipher.ENCRYPT_MODE, keySpec, ivSpec)
             val encryptedBytes = cipher.doFinal(text.toByteArray(Charsets.UTF_8))
             Base64.encodeToString(encryptedBytes, Base64.NO_WRAP)
@@ -39,7 +53,8 @@ object SecurityUtils {
     fun decrypt(encryptedText: String?): String {
         if (encryptedText.isNullOrEmpty()) return ""
         return try {
-            val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+            val cipher = decryptCipher.get()!!
+            // Re-init because CBC mode changes internal state after each doFinal
             cipher.init(Cipher.DECRYPT_MODE, keySpec, ivSpec)
             val decodedBytes = Base64.decode(encryptedText, Base64.NO_WRAP)
             val decryptedBytes = cipher.doFinal(decodedBytes)

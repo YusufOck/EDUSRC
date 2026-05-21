@@ -60,7 +60,7 @@ class AdminViewModel @Inject constructor(
                 )
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                _classroomError.value = "Sınıf eklenemedi: ${e.localizedMessage}"
+                _classroomError.value = "Failed to add classroom: ${e.localizedMessage}"
             }
         }
     }
@@ -107,7 +107,7 @@ class AdminViewModel @Inject constructor(
             _classroomImportState.value = if (result.isSuccess) {
                 ImportResult.Success(result.getOrNull() ?: 0)
             } else {
-                ImportResult.Error(result.exceptionOrNull()?.message ?: "Aktarım hatası")
+                ImportResult.Error(result.exceptionOrNull()?.message ?: "Import failed")
             }
             _classroomPreview.value = null
         }
@@ -271,7 +271,7 @@ class AdminViewModel @Inject constructor(
             _importState.value = if (result.isSuccess) {
                 ImportResult.Success(result.getOrNull() ?: 0)
             } else {
-                ImportResult.Error(result.exceptionOrNull()?.message ?: "Aktarım hatası")
+                ImportResult.Error(result.exceptionOrNull()?.message ?: "Import failed")
             }
             _excelPreview.value = null
         }
